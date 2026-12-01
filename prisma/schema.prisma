@@ -198,6 +198,8 @@ model User {
   workCapacity StaffWeekCapacity[]
   processRevisions ProcessRevision[]
   processChanges ProcessChange[]
+  checkpointEvents TaskCheckpointEvent[]
+  websiteMotReports WebsiteMotReport[]
 }
 
 // Work management owns tasks; both PROJECT and ADHOC use Project as parent.
@@ -222,6 +224,8 @@ model Task {
   isMilestone Boolean @default(false)
   completedAt DateTime?
   version Int @default(0)
+  evidenceRequired Boolean @default(false)
+  checkpoints TaskCheckpoint[]
   dependencies TaskDependency[] @relation("Dependent")
   dependents TaskDependency[] @relation("Prerequisite")
   notes TaskNote[]
@@ -247,6 +251,33 @@ model TaskNote {
 
   @@index([taskId, createdAt])
   @@index([authorId])
+}
+
+model TaskCheckpoint {
+  id String @id @default(cuid())
+  taskId String
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  key String
+  position Int
+  definition Json
+  result Json
+  retired Boolean @default(false)
+  events TaskCheckpointEvent[]
+
+  @@unique([taskId, key])
+}
+
+model TaskCheckpointEvent {
+  id String @id @default(cuid())
+  checkpointId String
+  checkpoint TaskCheckpoint @relation(fields: [checkpointId], references: [id], onDelete: Restrict)
+  actorId String
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  before Json
+  after Json
+  createdAt DateTime @default(now())
+
+  @@index([checkpointId, createdAt])
 }
 
 model TaskDependency {
@@ -277,6 +308,7 @@ model WorkType {
 
 model ProcessTemplate {
   id String @id @default(cuid())
+  starterKey String? @unique
   archived Boolean @default(false)
   editVersion Int @default(0)
   revisions ProcessRevision[]
@@ -329,6 +361,7 @@ model ProcessItemRevision {
   priority String @default("NORMAL")
   estimatedHours Float?
   isMilestone Boolean @default(false)
+  checkpointSpec Json?
   dependencies ProcessItemDependency[]
   @@unique([revisionId, itemId])
   @@index([itemId])
@@ -365,11 +398,28 @@ model ProcessApplication {
   // "primary" for normal application; a caller-held UUID for an explicit copy.
   occurrence String @default("primary")
   version Int @default(0)
+  websiteDomain String?
+  websiteMotReports WebsiteMotReport[]
   items AppliedProcessItem[]
   changes ProcessChange[]
   createdAt DateTime @default(now())
   @@unique([projectId, templateId, occurrence])
   @@index([templateId])
+}
+
+model WebsiteMotReport {
+  id String @id @default(cuid())
+  applicationId String
+  application ProcessApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  reviewerId String
+  reviewer User @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  requestId String
+  snapshot Json
+  sources Json
+  createdAt DateTime @default(now())
+
+  @@unique([applicationId, requestId])
+  @@index([applicationId, createdAt])
 }
 
 model AppliedProcessItem {

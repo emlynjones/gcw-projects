@@ -69,6 +69,7 @@ import InvoiceCta, { invoiceDue } from "./InvoiceCta";
 import FinalInvoicePanel from "./FinalInvoicePanel";
 import AdhocQuoteBuilder from "./AdhocQuoteBuilder";
 import QuoteChaser from "./QuoteChaser";
+import { projectHasAuditRecords } from "@/modules/projects/delete-project";
 
 export const dynamic = "force-dynamic";
 
@@ -98,6 +99,7 @@ export default async function ProjectPage({
     },
   });
   if (!project) notFound();
+  const protectsAuditRecords = await projectHasAuditRecords(project.id);
 
   const isAdhoc = project.type === "ADHOC";
   const ai = await getAiStatus();
@@ -233,7 +235,7 @@ export default async function ProjectPage({
         aiConfigured={ai.configured}
       />}
 
-      {isAdhoc && project.stage === "QUOTED" && !project.archived && !project.client.isInternal && (
+      {!project.archived && !project.client.isInternal && (
         <QuoteChaser projectId={project.id} email={project.client.email} aiConfigured={ai.configured} />
       )}
 
@@ -263,7 +265,7 @@ export default async function ProjectPage({
               </button>
             </form>
           )}
-          {action.suggestArchive && !project.archived && (
+          {(action.suggestArchive || protectsAuditRecords) && !project.archived && (
             <form action={setProjectArchived.bind(null, project.id, true)}>
               <button type="submit" className="btn btn-secondary">
                 Archive
@@ -1069,11 +1071,11 @@ export default async function ProjectPage({
           </div>
         </form>
         <div className="mt" style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
-          <form action={deleteProject.bind(null, project.id)}>
+          {protectsAuditRecords ? <p className="muted">Archive this project to keep its checkpoint evidence and reports available.</p> : <form action={deleteProject.bind(null, project.id)}>
             <button type="submit" className="btn btn-danger btn-sm">
               Delete project (and its invoices, notes, attachments)
             </button>
-          </form>
+          </form>}
         </div>
       </details>
 

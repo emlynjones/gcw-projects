@@ -13,8 +13,9 @@ import {
   updateTaskRow,
 } from "@/modules/work/application";
 import { requireWorkUser } from "@/modules/work/access";
+import { getCheckpointHistory, saveCheckpoint } from "@/modules/work/checkpoints";
 
-export type WorkResult = { error?: string; saved?: string; version?: number };
+export type WorkResult = { error?: string; saved?: string; version?: number; warning?: string };
 export type TaskSuggestionResult = { error?: string; suggestions?: string[] };
 const message = (error: unknown) =>
   error instanceof ZodError
@@ -28,16 +29,18 @@ export async function saveTaskAction(
   form: FormData,
 ): Promise<WorkResult> {
   try {
-    await requireWorkUser();
+    const actor = await requireWorkUser();
+    const spec = form.get("checkpointSpec");
     const result = await saveTask({
       ...Object.fromEntries(form),
       id: String(form.get("id") || "") || undefined,
       dependencyIds: form.getAll("dependencyIds").map(String),
       isMilestone: form.get("isMilestone") === "on",
-    });
+      checkpointSpec: typeof spec === "string" ? JSON.parse(spec) : undefined,
+    }, actor.id);
     revalidatePath("/work");
     revalidatePath(`/projects/${result.projectId}`);
-    return { saved: result.id, version: result.version };
+    return { saved: result.id, version: result.version, warning: result.warning };
   } catch (error) {
     return { error: message(error) };
   }
@@ -76,6 +79,22 @@ export async function addTaskNoteAction(
   }
 }
 
+export async function saveCheckpointAction(input: unknown): Promise<WorkResult> {
+  try {
+    const actor = await requireWorkUser();
+    const result = await saveCheckpoint(input, actor.id);
+    refresh(result.projectId);
+    return { saved: "Checkpoint saved", version: result.version };
+  } catch (error) {
+    return { error: message(error) };
+  }
+}
+
+export async function checkpointHistoryAction(taskId: string) {
+  await requireWorkUser();
+  return getCheckpointHistory(taskId);
+}
+
 export async function updateTaskRowAction(
   id: string,
   version: number,
@@ -90,7 +109,7 @@ export async function updateTaskRowAction(
     await requireWorkUser();
     const result = await updateTaskRow({ id, version, patch });
     refresh(result.projectId);
-    return { saved: result.id, version: result.version };
+    return { saved: result.id, version: result.version, warning: patch.status === "DONE" ? result.warning : undefined };
   } catch (error) {
     return { error: message(error) };
   }

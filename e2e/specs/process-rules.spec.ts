@@ -7,8 +7,29 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { TEST_DATABASE_URL, ROOT } from "../test-env";
 import { processDiff, ruleMatches, validateProcessGraph, type ProcessDraft, type ProcessFields } from "../../src/modules/work/process-domain";
+import { blankResult, changesEvidence, checkpointDefinition, emptyCheckpointSpec, evidenceGap, validateResult } from "../../src/modules/work/checkpoint-domain";
 
-const fields = (title: string): ProcessFields => ({ title, description: "Original instructions", completionCriteria: "Checked", sopUrl: "https://example.com/sop", estimatedHours: 1, priority: "NORMAL", isMilestone: false, dependencyIds: [] });
+const fields = (title: string): ProcessFields => ({ title, description: "Original instructions", completionCriteria: "Checked", sopUrl: "https://example.com/sop", estimatedHours: 1, priority: "NORMAL", isMilestone: false, dependencyIds: [], checkpointSpec: emptyCheckpointSpec });
+
+test("checkpoint evidence preserves false and zero and distinguishes access gaps", () => {
+  const definition = checkpointDefinition.parse({
+    key: "storage", label: "Hosting check", allowNotApplicable: true,
+    questions: [
+      { key: "limit", label: "Disk quota", type: "number", required: true },
+      { key: "cache", label: "Cache available", type: "boolean", required: true },
+    ],
+  });
+  const checked = { ...blankResult, state: "CHECKED", answers: { limit: 0, cache: false } };
+  expect(evidenceGap(definition, validateResult(definition, checked))).toBeNull();
+  expect(evidenceGap(definition, validateResult(definition, { ...checked, answers: { limit: 0 } }))).toBe("Missing Cache available");
+  expect(() => validateResult(definition, { ...checked, answers: { limit: "0" } })).toThrow(/valid answer/);
+  expect(() => validateResult(definition, { ...blankResult, state: "NA" })).toThrow(/reason/);
+  expect(evidenceGap(definition, validateResult(definition, { ...blankResult, state: "NA", reason: "No hosting in scope" }))).toBeNull();
+  expect(evidenceGap(definition, validateResult(definition, { ...blankResult, state: "UNABLE", reason: "Access unavailable" }))).toBe("Unable to check");
+  expect(changesEvidence(definition, { ...definition, questions: [...definition.questions].reverse() })).toBe(false);
+  expect(changesEvidence(definition, { ...definition, questions: definition.questions.map(q => ({ ...q, label: `Updated ${q.label}` })) })).toBe(false);
+  expect(changesEvidence(definition, { ...definition, questions: definition.questions.map(q => ({ ...q, required: false })) })).toBe(true);
+});
 
 test("process dependency validation, matching and field conflict detection", () => {
   expect(() => validateProcessGraph([{ itemId: "a", dependencyIds: ["missing"] }])).toThrow(/prerequisite/);

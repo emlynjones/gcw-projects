@@ -7,6 +7,7 @@ test("capture, plan and complete project tasks and milestones", async ({
   await expect(
     page.getByRole("heading", { name: "All Work", exact: true }),
   ).toBeVisible();
+  await page.getByText("+ Quick-add task", { exact: true }).click();
   const capture = page.getByRole("form", { name: "Quick add task" });
   await capture
     .getByLabel("Title", { exact: true })

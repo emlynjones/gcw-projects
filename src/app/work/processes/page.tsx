@@ -2,6 +2,7 @@ import { requireWorkUser } from "@/modules/work/access";
 import { getProcessLibrary, itemFields } from "@/modules/work/processes";
 import Library, { type LibraryGroup } from "./Library";
 import { processRule } from "@/modules/work/process-domain";
+import { WEBSITE_MOT_KEY } from "@/modules/work/website-mot-domain";
 
 export const dynamic = "force-dynamic";
 
@@ -20,5 +21,5 @@ export default async function ProcessesPage() {
       items: revision.items.map(item => ({ itemId: item.itemId, ...itemFields(item) })),
     })),
   }));
-  return <Library groups={groups} workTypes={workTypes} />;
+  return <Library groups={groups} workTypes={workTypes} motInstalled={templates.some(template => template.starterKey === WEBSITE_MOT_KEY)} />;
 }

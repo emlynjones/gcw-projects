@@ -6,18 +6,35 @@ import Link from "next/link";
 import type { getProjectProcesses } from "@/modules/work/processes";
 import type { ApplyProcessInput, ProcessField } from "@/modules/work/process-domain";
 import { FIELD_LABELS } from "@/modules/work/process-domain";
+import { checkpointSpecSchema } from "@/modules/work/checkpoint-domain";
 import TaskFields from "./TaskFields";
-import { applyProcessAction, dismissProcessAction, setWorkTypeAction, updateProcessAction, type ProcessResult } from "./actions";
+import { applyProcessAction, correctMotDomainAction, dismissProcessAction, setWorkTypeAction, updateProcessAction, type ProcessResult } from "./actions";
 
 type Data = Awaited<ReturnType<typeof getProjectProcesses>>;
 type Application = Data["applications"][number];
 
-function UpdateReview({ application, projectId, run, pending }: {
-  application: Application; projectId: string; run: (operation: () => Promise<ProcessResult>) => Promise<void>; pending: boolean;
+function CheckpointReviewValue({ value }: { value: unknown }) {
+  const spec = checkpointSpecSchema.parse(value);
+  if (!spec.checkpoints.length) return <>None</>;
+  return <div className="checkpoint-review-value">
+    <div>{spec.evidenceRequired ? "Evidence required" : "Evidence optional"}</div>
+    <ul>{spec.checkpoints.map(check => <li key={check.key}>
+      <strong>{check.label}</strong>
+      {check.reportable && " · graded"}{check.allowNotApplicable && " · may be not applicable"}
+      {check.instructions && <div>{check.instructions}</div>}
+      {!!check.questions.length && <ul>{check.questions.map(question =>
+        <li key={question.key}>{question.label} · {question.type}{question.required && " · required"}</li>,
+      )}</ul>}
+    </li>)}</ul>
+  </div>;
+}
+
+function UpdateReview({ application, projectId, run, pending, archived }: {
+  application: Application; projectId: string; run: (operation: () => Promise<ProcessResult>) => Promise<void>; pending: boolean; archived: boolean;
 }) {
   const [choices, setChoices] = useState<Record<string, "accept" | "keep" | "">>({});
   const [additions, setAdditions] = useState<string[]>([]);
-  const changes = application.items.filter(item => item.diffs.length || (!item.taskId && !item.deleted));
+  const changes = archived ? [] : application.items.filter(item => item.diffs.length || (!item.taskId && !item.deleted));
   const labelValue = (value: unknown) => Array.isArray(value)
     ? value.map(id => application.items.find(i => i.itemId === id)?.title ?? "Other project task").join(", ") || "None"
     : value === null || value === "" ? "None" : typeof value === "boolean" ? (value ? "Yes" : "No") : String(value);
@@ -29,9 +46,10 @@ function UpdateReview({ application, projectId, run, pending }: {
         {!item.taskId && !item.deleted ? <label className="process-check"><input type="checkbox" disabled={pending} checked={additions.includes(item.itemId)} onChange={e => setAdditions(e.target.checked ? [...additions, item.itemId] : additions.filter(id => id !== item.itemId))} />Add new task from template</label> :
           item.diffs.map(diff => {
             const key = `${item.itemId}:${diff.field}`;
+            const render = (value: unknown) => diff.field === "checkpointSpec" ? <CheckpointReviewValue value={value} /> : labelValue(value);
             return <div className="process-field-review" key={diff.field}>
               <strong>{FIELD_LABELS[diff.field]}{diff.conflict ? " · Customised on this project" : ""}</strong>
-              <dl><dt>Previous template</dt><dd className="process-text">{labelValue(diff.before)}</dd><dt>Project value</dt><dd className="process-text">{labelValue(diff.current)}</dd><dt>New template</dt><dd className="process-text">{labelValue(diff.next)}</dd></dl>
+              <dl><dt>Previous template</dt><dd className="process-text">{render(diff.before)}</dd><dt>Project value</dt><dd className="process-text">{render(diff.current)}</dd><dt>New template</dt><dd className="process-text">{render(diff.next)}</dd></dl>
               <label>Decision for {item.title}: {FIELD_LABELS[diff.field]}<select disabled={pending} value={choices[key] ?? ""} onChange={e => setChoices({ ...choices, [key]: e.target.value as "accept" | "keep" | "" })}>
                 <option value="">Leave for later</option><option value="accept">Use new template value</option><option value="keep">Keep project value</option>
               </select></label>
@@ -56,11 +74,45 @@ function UpdateReview({ application, projectId, run, pending }: {
   </details>;
 }
 
+function MotApplication({ projectId, application, archived, run, pending }: {
+  projectId: string; application: Application; archived: boolean;
+  run: (operation: () => Promise<ProcessResult>) => Promise<void>; pending: boolean;
+}) {
+  const base = `/projects/${projectId}/website-mot/${application.id}`;
+  return <div className="stack mot-application">
+    <div className="action-row">
+      <span>Domain <strong>{application.websiteDomain}</strong></span>
+      {!archived && <Link href={base} className="btn btn-secondary btn-sm">Review MOT report</Link>}
+    </div>
+    {!!application.reports.length && <details><summary>Saved reports · {application.reports.length}</summary>
+      <ul>{application.reports.map(report => <li key={report.id}><Link href={`${base}/${report.id}`}>
+        {new Date(report.at).toLocaleString("en-GB", { timeZone: "Europe/London" })}
+      </Link></li>)}</ul>
+    </details>}
+    {!archived && <details>
+      <summary>Correct domain</summary>
+      <form className="stack mt" onSubmit={event => {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget);
+        void run(() => correctMotDomainAction({
+          projectId, applicationId: application.id, version: application.version, domain: values.get("domain"), reason: values.get("reason"),
+        }));
+      }}>
+        <p className="muted small">Use this to correct the domain for the same site. Apply another copy to review a different site.</p>
+        <label>Correct domain<input name="domain" defaultValue={application.websiteDomain ?? ""} required /></label>
+        <label>Reason for correction<input name="reason" maxLength={500} required /></label>
+        <div><button className="btn btn-secondary btn-sm" disabled={pending}>Save correction</button></div>
+      </form>
+    </details>}
+  </div>;
+}
+
 export default function ProjectProcesses({ projectId, data }: { projectId: string; data: Data }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<ProcessResult>({});
   const [preview, setPreview] = useState<ApplyProcessInput | null>(null);
+  const [isMot, setIsMot] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [choose, setChoose] = useState(false);
   const [workType, setWorkType] = useState(data.workTypeId ?? "");
@@ -75,21 +127,22 @@ export default function ProjectProcesses({ projectId, data }: { projectId: strin
     setPreview({ projectId, revisionId: template.revisionId, occurrence: copy ? crypto.randomUUID() : "primary",
       items: template.items.map(i => ({ ...i, assigneeId: null, dueDate: null, plannedDate: null })),
     });
+    setIsMot(template.isWebsiteMot);
     setSelected(template.items.map(i => i.itemId)); setResult({}); setChoose(false);
   };
-  if (data.archived) return null;
-  return <section className="card stack" aria-label="Project processes">
-    <div className="page-head"><h2>Processes and templates</h2><div className="action-row">
-      <button type="button" className="btn btn-secondary btn-sm" disabled={pending} onClick={() => setChoose(!choose)}>Apply template</button>
-      <Link className="small" href="/work/processes">Process Library ↗</Link>
+  if (data.archived && !data.applications.length) return null;
+  return <section className="task-processes" aria-label="Project processes">
+    <div className="task-processes-head"><h3>Processes</h3><div className="action-row">
+      {!data.archived && <button type="button" className="btn btn-secondary btn-sm" disabled={pending} aria-expanded={choose} onClick={() => setChoose(!choose)}>Apply process</button>}
+      <Link className="small" href="/work/processes">Process Library</Link>
     </div></div>
-    <form className="action-row" onSubmit={e => { e.preventDefault(); void run(() => setWorkTypeAction(projectId, workType || null)); }}>
+    {!data.archived && <form className="action-row" onSubmit={e => { e.preventDefault(); void run(() => setWorkTypeAction(projectId, workType || null)); }}>
       <label>Work type<select value={workType} disabled={pending} onChange={e => setWorkType(e.target.value)}><option value="">Unclassified</option>{data.workTypes.filter(w => !w.archived || w.id === data.workTypeId).map(w => <option key={w.id} value={w.id}>{w.name}{w.archived ? " (archived)" : ""}</option>)}</select></label>
       <button className="btn btn-ghost btn-sm" disabled={pending}>Save work type</button>
-    </form>
+    </form>}
     {result.error && <p role="alert" className="work-warning">{result.error}</p>}
     {result.saved && <p role="status">{result.saved}</p>}
-    {data.templates.filter(t => t.suggested).map(template => <div className="action-row process-item" key={template.id}>
+    {!data.archived && data.templates.filter(t => t.suggested).map(template => <div className="action-row process-item" key={template.id}>
       <span>Suggested process: <strong>{template.name}</strong> · {template.items.length} tasks</span>
       <button className="btn btn-secondary btn-sm" disabled={pending} onClick={() => open(template)}>Review and apply</button>
       <button className="btn btn-ghost btn-sm" disabled={pending} onClick={() => void run(() => dismissProcessAction(projectId, template.id))}>Dismiss</button>
@@ -106,6 +159,8 @@ export default function ProjectProcesses({ projectId, data }: { projectId: strin
     </div>}
     {preview && <div className="stack process-preview">
       <h3>Review template tasks</h3><p className="muted">Select and customise tasks before creating them. Include prerequisites or remove their dependencies.</p>
+      {isMot && <label>Website domain<input placeholder="example.co.uk" value={preview.websiteDomain ?? ""} disabled={pending}
+        onChange={event => setPreview({ ...preview, websiteDomain: event.target.value })} /></label>}
       {preview.items.map((item, index) => <div className="process-item stack" key={item.itemId}>
         <label className="process-check"><input type="checkbox" disabled={pending} checked={selected.includes(item.itemId)} onChange={e => setSelected(e.target.checked ? [...selected, item.itemId] : selected.filter(id => id !== item.itemId))} />Include task {index + 1}</label>
         <TaskFields value={item} disabled={pending} prerequisites={preview.items.filter(i => i.itemId !== item.itemId)} onChange={fields => setPreview({ ...preview, items: preview.items.map(i => i.itemId === item.itemId ? { ...i, ...fields } : i) })} />
@@ -115,12 +170,13 @@ export default function ProjectProcesses({ projectId, data }: { projectId: strin
           <label>Planned date<input type="date" disabled={pending} value={item.plannedDate ?? ""} onChange={e => setPreview({ ...preview, items: preview.items.map(i => i.itemId === item.itemId ? { ...i, plannedDate: e.target.value || null } : i) })} /></label>
         </div>
       </div>)}
-      <div className="action-row"><button className="btn btn-sm" disabled={pending || !selected.length} onClick={() => void run(() => applyProcessAction({ ...preview, items: preview.items.filter(i => selected.includes(i.itemId)) }))}>{pending ? "Creating…" : `Create ${selected.length} reviewed tasks`}</button>
+      <div className="action-row"><button className="btn btn-sm" disabled={pending || !selected.length || (isMot && !preview.websiteDomain?.trim())} onClick={() => void run(() => applyProcessAction({ ...preview, items: preview.items.filter(i => selected.includes(i.itemId)) }))}>{pending ? "Creating…" : `Create ${selected.length} reviewed tasks`}</button>
         <button className="btn btn-ghost btn-sm" disabled={pending} onClick={() => setPreview(null)}>Cancel</button></div>
     </div>}
     {data.applications.map(application => <div className="process-item" key={`${application.id}:${application.version}:${application.latestRevisionId}`}>
       <strong>{application.name}</strong><span className="muted small"> · applied from v{application.number}</span>
-      <UpdateReview application={application} projectId={projectId} run={run} pending={pending} />
+      {application.websiteDomain && <MotApplication application={application} projectId={projectId} run={run} pending={pending} archived={data.archived} />}
+      <UpdateReview application={application} projectId={projectId} run={run} pending={pending} archived={data.archived} />
     </div>)}
   </section>;
 }

@@ -437,12 +437,28 @@ h2 {
   .dashboard-page > .stats,
   .dashboard-page > .dashboard-alert,
   .dashboard-page > p { grid-column: 1 / -1; }
-  .dashboard-adhoc { grid-column: 8 / -1; grid-row: 4 / span 20; }
+  .dashboard-adhoc-active,
+  .dashboard-adhoc-waiting { grid-column: 1 / -1; }
   .dashboard-projects-head,
-  .dashboard-stage-group { grid-column: 1 / 8; }
-  .dashboard-stage-group table td:nth-child(3),
-  .dashboard-stage-group table td:nth-child(5),
-  .dashboard-stage-group table td:nth-child(6) { display: none; }
+  .dashboard-stage-group { grid-column: 1 / -1; }
+}
+
+.section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin: 34px 0 12px; }
+.section-heading h2 { margin: 0; }
+.section-intro { margin: 3px 0 0; }
+.adhoc-index { display: grid; gap: 12px; }
+.adhoc-waiting-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.adhoc-waiting-card { padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.adhoc-waiting-card-head, .adhoc-waiting-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.adhoc-waiting-card h3 { margin: 16px 0 2px; font-size: 1rem; }
+.adhoc-waiting-card p { margin: 0 0 18px; }
+.dashboard-adhoc-active { margin-bottom: 8px; }
+.dashboard-adhoc-waiting { margin-bottom: 30px; }
+
+@media (max-width: 640px) {
+  .section-heading { align-items: flex-start; }
+  .adhoc-waiting-grid { grid-template-columns: 1fr; }
+  .adhoc-waiting-card-foot { align-items: flex-end; }
 }
 
 .billing-run-page .stats { margin-bottom: 0; }
@@ -1642,6 +1658,9 @@ table.compact td {
 /* Compact task table (project and ad-hoc pages) */
 .task-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .task-panel-head h2 { margin: 0; }
+.task-processes { display: grid; gap: 12px; margin-block: 8px 14px; padding-block: 12px; border-block: 1px solid var(--border); }
+.task-processes-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
+.task-processes-head h3 { margin: 0; font-size: 1rem; }
 .task-table-wrap { overflow-x: auto; margin-top: 12px; }
 .task-table { width: 100%; border-collapse: collapse; min-width: 640px; }
 .task-table th { text-align: left; font-size: .75rem; color: var(--muted); font-weight: 600; padding: 8px 6px; background: #f8fafc; }
@@ -1694,3 +1713,68 @@ table.compact td {
 .process-field-review dd { margin: 0; }
 .process-update summary { margin-top: 10px; }
 .task-process-origin { margin-left: 6px; }
+/* Checkpoint forms share the task editor rhythm. The client report has its own print surface. */
+.checkpoint-config { margin-block: 4px; }
+.checkpoint-config-item,
+.checkpoint-controls,
+.mot-selected { min-inline-size: 0; }
+.checkpoint-config-item,
+.mot-selected { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+.checkpoint-config-item legend,
+.mot-selected legend { padding-inline: 6px; font-weight: 600; }
+.checkpoint-question { display: grid; grid-template-columns: minmax(0, 2fr) minmax(110px, 1fr) auto auto; gap: 10px; align-items: end; }
+.checkpoint-question > .check-row { align-self: center; }
+.checkpoint-controls { padding: 0; border: 0; margin: 0; }
+.task-checkpoints { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.task-checkpoints h3, .task-checkpoints p { margin: 0; }
+.checkpoint-entry { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--surface); }
+.checkpoint-entry > summary { display: flex; justify-content: space-between; gap: 12px; cursor: pointer; font-weight: 600; list-style: none; }
+.checkpoint-entry > summary::-webkit-details-marker { display: none; }
+.checkpoint-entry > summary::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; margin: 6px 2px 0; flex: none; }
+.checkpoint-entry[open] > summary::after { rotate: 225deg; margin-top: 10px; }
+.checkpoint-entry > summary > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.checkpoint-instructions { max-width: 72ch; }
+.checkpoint-history-entry { margin: 8px 0 0 10px; }
+.checkpoint-history-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
+.checkpoint-history-values > div { border-top: 1px solid var(--border); padding-block: 8px; overflow-wrap: anywhere; }
+.checkpoint-history-values h4 { margin: 0 0 4px; }
+.checkpoint-review-value ul { padding-inline-start: 20px; }
+.mot-application { margin-block: 8px; }
+.mot-review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+.mot-review h2, .mot-review p { margin-block: 0; }
+.mot-coverage p { margin-block: 8px; }
+.mot-coverage li { margin-block: 7px; }
+.mot-sources .card { margin: 0; }
+.mot-evidence-list { list-style: none; padding-inline-start: 0; margin: 8px 0 0; }
+.mot-evidence-list li { border-top: 1px solid var(--border); padding: 8px 0 0; margin-top: 8px; overflow-wrap: anywhere; }
+.mot-evidence-list details { margin: 4px 0 0 10px; }
+.mot-evidence-list dt { color: var(--muted); font-size: .85rem; }
+.mot-evidence-list dd { margin: 0 0 6px; }
+.mot-document { max-width: 760px; padding: clamp(20px, 4vw, 46px); margin-inline: auto; border: 1px solid var(--border); background: var(--surface); overflow-wrap: anywhere; }
+.mot-document header { border-bottom: 2px solid var(--gcw-navy); padding-bottom: 14px; }
+.mot-document h1 { margin: 0 0 4px; }
+.mot-document h2 { font-size: 1.05rem; margin: 0 0 4px; }
+.mot-document p { margin: 0; }
+.mot-document .mot-site { font-weight: 700; font-size: 1.2rem; }
+.mot-document .mot-overall { margin-top: 12px; }
+.mot-document .mot-overall strong { padding: 2px 8px; border: 1px solid var(--border); border-radius: 4px; }
+.mot-document section { margin-top: 16px; }
+.mot-findings { list-style: none; padding: 0; margin: 8px 0 0; }
+.mot-findings li { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 10px; padding: 5px 0; border-top: 1px solid var(--border); }
+.mot-document footer { margin-top: 16px; color: var(--muted); font-size: .88em; }
+@media (max-width: 1000px) {
+  .mot-review { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .checkpoint-question { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .checkpoint-history-values { grid-template-columns: 1fr; }
+}
+@page website-mot { size: A4; margin: 15mm; }
+@media print {
+  .mot-saved { page: website-mot; }
+  .mot-document { max-width: none; margin: 0; padding: 0; border: 0; font: 10.5pt/1.38 var(--font-body); color: var(--text); }
+  .mot-document h1 { font-size: 25pt; }
+  .mot-document h2 { font-size: 11pt; }
+  .mot-document section { break-inside: avoid; }
+  .mot-document footer { color: var(--text); }
+}

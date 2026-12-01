@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
 import { z } from "zod";
 import { requireWorkUser } from "@/modules/work/access";
+import { installWebsiteMot } from "@/modules/work/install-website-mot";
 import {
   saveProcessDraft, archiveProcess, applyProcess, dismissProcess,
   saveWorkType, setProjectWorkType, updateAppliedProcess,
+  correctWebsiteMotDomain,
 } from "@/modules/work/processes";
 
 export type ProcessResult = { error?: string; saved?: string; id?: string };
@@ -25,6 +27,15 @@ export async function saveProcessAction(input: unknown, publish: boolean): Promi
     const id = await saveProcessDraft(input, actor.id, z.boolean().parse(publish));
     refresh();
     return { id, saved: publish ? "Version published" : "Draft saved" };
+  } catch (error) { return { error: errorMessage(error) }; }
+}
+
+export async function installWebsiteMotAction(): Promise<ProcessResult> {
+  try {
+    const actor = await requireWorkUser();
+    const result = await installWebsiteMot(actor.id);
+    refresh();
+    return { id: result.id, saved: result.status === "published v1" ? "Website MOT published" : "Website MOT already installed" };
   } catch (error) { return { error: errorMessage(error) }; }
 }
 
@@ -54,6 +65,15 @@ export async function dismissProcessAction(projectId: string, templateId: string
     await dismissProcess(projectId, templateId);
     refresh(projectId);
     return { saved: "Suggestion dismissed" };
+  } catch (error) { return { error: errorMessage(error) }; }
+}
+
+export async function correctMotDomainAction(input: unknown): Promise<ProcessResult> {
+  try {
+    const actor = await requireWorkUser();
+    await correctWebsiteMotDomain(input, actor.id);
+    refresh(z.object({ projectId: z.string() }).parse(input).projectId);
+    return { saved: "Domain corrected" };
   } catch (error) { return { error: errorMessage(error) }; }
 }
 

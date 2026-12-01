@@ -11,9 +11,14 @@ import {
   taskRowPatch,
 } from "./domain";
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
+import { checkpointSpecSchema } from "./checkpoint-domain";
+import { checkpointView, completionWarning, syncCheckpoints } from "./checkpoints";
 
-export async function saveTask(input: unknown) {
+export async function saveTask(input: unknown, actorId?: string) {
   const { id, version, dependencyIds, ...fields } = taskInput.parse(input);
+  const spec = z.object({ checkpointSpec: checkpointSpecSchema.optional() }).parse(input).checkpointSpec;
+  if (spec && !actorId) throw new Error("A staff member is required to change checkpoints.");
   return prisma.$transaction(async (tx) => {
     const project = await tx.project.findUnique({
       where: { id: fields.projectId },
@@ -27,7 +32,7 @@ export async function saveTask(input: unknown) {
       }))
     )
       throw new Error("Choose a staff member.");
-    const before = id ? await tx.task.findUnique({ where: { id } }) : null;
+    const before = id ? await tx.task.findUnique({ where: { id }, include: { checkpoints: true } }) : null;
     if (id && (!before || before.projectId !== fields.projectId))
       throw new Error("Task does not belong to this project.");
     const prerequisites = await tx.task.findMany({
@@ -64,11 +69,12 @@ export async function saveTask(input: unknown) {
     }
     const completedAt =
       fields.status === "DONE" ? (before?.completedAt ?? new Date()) : null;
+    const evidenceRequired = spec?.evidenceRequired ?? before?.evidenceRequired ?? false;
     let taskId = id;
     if (taskId) {
       const changed = await tx.task.updateMany({
         where: { id: taskId, version },
-        data: { ...fields, completedAt, version: { increment: 1 } },
+        data: { ...fields, completedAt, evidenceRequired, version: { increment: 1 } },
       });
       if (!changed.count)
         throw new Error(
@@ -76,14 +82,19 @@ export async function saveTask(input: unknown) {
         );
       await tx.taskDependency.deleteMany({ where: { taskId } });
     } else {
-      taskId = (await tx.task.create({ data: { ...fields, completedAt } })).id;
+      taskId = (await tx.task.create({ data: { ...fields, completedAt, evidenceRequired } })).id;
     }
     for (const prerequisiteId of new Set(dependencyIds))
       await tx.taskDependency.create({ data: { taskId, prerequisiteId } });
+    const checkpoints = spec && actorId
+      ? await syncCheckpoints(tx, taskId, before?.checkpoints ?? [], spec, actorId)
+      : before?.checkpoints ?? [];
+    const warning = completionWarning(fields.status, evidenceRequired, checkpoints);
     return {
       id: taskId,
       projectId: fields.projectId,
       version: id ? version + 1 : 0,
+      warning,
     };
   });
 }
@@ -139,6 +150,8 @@ export async function deleteTask(input: {
       throw new Error("Task does not belong to this project.");
     if (task.project.archived)
       throw new Error("Archived projects cannot be changed.");
+    if (await tx.taskCheckpointEvent.count({ where: { checkpoint: { taskId: task.id } } }))
+      throw new Error("This task has checkpoint history. Keep it with the project to preserve that record.");
     const dependents = await tx.taskDependency.findMany({
       where: { prerequisiteId: input.id },
       include: { task: { select: { title: true } } },
@@ -253,7 +266,11 @@ Return only a JSON array of task-title strings. Use 1-6 tasks unless the details
 // them again, then perform the existing-title check in the write transaction.
 export async function createReviewedTasks(projectId: string, titles: unknown) {
   const reviewed = generatedTaskTitles.parse(titles);
-  return prisma.$transaction(async (tx) => {
+  return prisma.$transaction(tx => addReviewedTasks(tx, projectId, reviewed));
+}
+
+export async function addReviewedTasks(tx: Prisma.TransactionClient, projectId: string, titles: unknown) {
+    const reviewed = generatedTaskTitles.parse(titles);
     const project = await tx.project.findUnique({
       where: { id: projectId },
       select: { archived: true },
@@ -274,7 +291,6 @@ export async function createReviewedTasks(projectId: string, titles: unknown) {
     for (const title of fresh)
       await tx.task.create({ data: { projectId, title } });
     return { created: fresh.length, skipped: reviewed.length - fresh.length };
-  });
 }
 
 export async function saveCapacity(input: unknown) {
@@ -312,6 +328,7 @@ export async function getWorkData(projectId?: string) {
       },
       include: {
         dependencies: true,
+        checkpoints: { orderBy: { position: "asc" }, include: { _count: { select: { events: true } } } },
         notes: {
           include: { author: { select: { name: true } } },
           orderBy: { createdAt: "asc" },
@@ -340,8 +357,10 @@ export async function getWorkData(projectId?: string) {
   ]);
   return {
     tasks: tasks.map(
-      ({ createdAt, updatedAt, completedAt, dependencies, processItem, notes, ...task }) => ({
+      ({ createdAt, updatedAt, completedAt, dependencies, processItem, notes, checkpoints, ...task }) => ({
         ...task,
+        checkpoints: checkpoints.filter(check => !check.retired).map(checkpointView),
+        hasCheckpointHistory: checkpoints.some(check => check._count.events > 0),
         notes: notes.map((note) => ({
           id: note.id,
           body: note.body,
@@ -351,6 +370,7 @@ export async function getWorkData(projectId?: string) {
         processOrigin: processItem ? {
           name: processItem.application.revision.name,
           number: processItem.application.revision.number,
+          websiteDomain: processItem.application.websiteDomain,
         } : null,
         dependencyIds: dependencies.map((edge) => edge.prerequisiteId),
       }),

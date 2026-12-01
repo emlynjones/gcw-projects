@@ -53,6 +53,7 @@ export default function AppNav() {
   const pathname = usePathname();
   const query = useSearchParams();
   const current = `${pathname}${query.size ? `?${query.toString()}` : ""}`;
+  const isMotReport = /^\/projects\/[^/]+\/website-mot\//.test(pathname);
   const itemActive = (item: Item) => item.exact
     ? current === item.href
     : current === item.href || pathname.startsWith(`${item.href}/`);
@@ -63,7 +64,7 @@ export default function AppNav() {
       {groups.map((group) => {
         const active = group.roots.some((root) => pathname === root || pathname.startsWith(`${root}/`));
         return (
-          <details className="app-nav-group" key={group.label} open={active}>
+          <details className="app-nav-group" key={group.label} open={active && !isMotReport}>
             <summary className={active ? "active" : undefined}>{group.label}</summary>
             <div className="app-subnav">
               {group.items.map((item) => (

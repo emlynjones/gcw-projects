@@ -7,6 +7,7 @@ import { auth } from "@/auth";
 import { isStageFor, isProjectType, isInvoiceKind, canMarkLost, LOST } from "@/lib/status";
 import { importXeroContact } from "@/modules/accounting/xero/contacts";
 import { saveUpload, deleteUpload } from "@/lib/files";
+import { removeProject } from "@/modules/projects/delete-project";
 
 async function requireUser() {
   const session = await auth();
@@ -196,7 +197,7 @@ export async function logHours(id: string, formData: FormData) {
 
 export async function deleteProject(id: string) {
   await requireUser();
-  await prisma.project.delete({ where: { id } });
+  await removeProject(id);
   revalidatePath("/projects");
   revalidatePath("/");
   redirect("/projects");

@@ -8,6 +8,6 @@ setup("authenticate", async ({ page }) => {
   await page.fill('input[name="password"]', ADMIN.password);
   await page.locator('form:has(input[name="password"]) button[type="submit"]').click();
   await expect(page).toHaveURL("/");
-  await expect(page.locator(".topbar")).toContainText("Dashboard");
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   await page.context().storageState({ path: STORAGE_STATE });
 });

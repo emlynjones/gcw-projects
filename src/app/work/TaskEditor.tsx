@@ -9,8 +9,14 @@ import {
   STATUS_LABELS,
 } from "@/modules/work/domain";
 import type { WorkData } from "@/modules/work/application";
+import { emptyCheckpointSpec } from "@/modules/work/checkpoint-domain";
+import CheckpointSpecEditor from "./CheckpointSpecEditor";
 
 type Task = WorkData["tasks"][number];
+const specOf = (task?: Task) => task ? {
+  evidenceRequired: task.evidenceRequired,
+  checkpoints: task.checkpoints.map(check => check.definition),
+} : emptyCheckpointSpec;
 export default function TaskEditor({
   data,
   task: incomingTask,
@@ -25,7 +31,7 @@ export default function TaskEditor({
   task?: Task;
   projectId?: string;
   defaultAssigneeId?: string;
-  onSaved: (version?: number) => void;
+  onSaved: (version?: number, warning?: string) => void;
   onCancel?: () => void;
   // "details" is the expanded panel of the task table: title, status,
   // assignee and due date are edited inline, so they travel as hidden inputs.
@@ -39,6 +45,7 @@ export default function TaskEditor({
 }) {
   const [state, action, pending] = useActionState(saveTaskAction, {});
   const [task, setTask] = useState(incomingTask);
+  const [checkpointSpec, setCheckpointSpec] = useState(() => specOf(incomingTask));
   const [dirty, setDirty] = useState(false);
   // Refresh untouched inputs after a template update. Once editing starts,
   // retain the original version so a concurrent change is rejected on save.
@@ -48,12 +55,13 @@ export default function TaskEditor({
     (incomingTask?.id !== task?.id || incomingTask?.version !== task?.version)
   ) {
     setTask(incomingTask);
+    setCheckpointSpec(specOf(incomingTask));
   }
   const compact = variant === "details" && !!task && !!rowValues;
   const [parent, setParent] = useState(task?.projectId ?? projectId ?? "");
   useEffect(() => {
-    if (state.saved) onSaved(state.version);
-  }, [state.saved, state.version, onSaved]);
+    if (state.saved) onSaved(state.version, state.warning);
+  }, [state.saved, state.version, state.warning, onSaved]);
   return (
     <form
       key={`${task?.id ?? "new"}:${task?.version ?? 0}`}
@@ -64,6 +72,7 @@ export default function TaskEditor({
     >
       {task && <input type="hidden" name="id" value={task.id} />}
       <input type="hidden" name="version" value={task?.version ?? 0} />
+      <input type="hidden" name="checkpointSpec" value={JSON.stringify(checkpointSpec)} />
       {compact && rowValues && (
         <>
           <input type="hidden" name="projectId" value={task.projectId} />
@@ -255,6 +264,10 @@ export default function TaskEditor({
           ) && <p className="muted">No other tasks in this project yet.</p>}
         </fieldset>
       </details>
+      <CheckpointSpecEditor value={checkpointSpec} onChange={value => {
+        setDirty(true);
+        setCheckpointSpec(value);
+      }} />
       {state.error && (
         <p role="alert" className="work-warning">
           {state.error}

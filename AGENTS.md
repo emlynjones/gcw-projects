@@ -89,6 +89,14 @@ archive groups to retain provenance. SOP instructions/acceptance criteria are
 snapshotted; external SOP links reference documents whose external content is not
 versioned by this app.
 
+Work owns reusable checkpoint definitions, task checkpoint evidence and its
+append-only history. Task completion only requires evidence when the task opts
+in. Template revisions snapshot definitions; they never copy completed evidence.
+The Website MOT report is a reviewed, immutable snapshot for one process
+application and domain. Reporting reads Work evidence and prints only approved
+client wording. Project deletion must preserve checkpoint events and saved
+reports by directing users to Archive.
+
 ### Catalogue
 
 Owns `Service` and product/service defaults such as descriptions, prices,

@@ -20,6 +20,7 @@ import {
 } from "@/modules/work/domain";
 import type { WorkData } from "@/modules/work/application";
 import TaskEditor from "./TaskEditor";
+import TaskCheckpoints, { checkpointProgress } from "./TaskCheckpoints";
 import { saveCapacityAction } from "./actions";
 
 type Task = WorkData["tasks"][number];
@@ -110,10 +111,10 @@ export default function Workbench({
   const [captureKey, setCaptureKey] = useState(0);
   const [notice, setNotice] = useState("");
   const [week, setWeek] = useState(initialWeek ?? monday(today));
-  const saved = useCallback(() => {
+  const saved = useCallback((_version?: number, warning?: string) => {
     setEditing(null);
     setCaptureKey((value) => value + 1);
-    setNotice("Task saved");
+    setNotice(warning ?? "Task saved");
     router.refresh();
   }, [router]);
   const scoped = data.tasks.filter(
@@ -152,7 +153,9 @@ export default function Workbench({
     );
   const taskProject = (task: Task) =>
     data.projects.find((project) => project.id === task.projectId);
-  const card = (task: Task) => (
+  const card = (task: Task) => {
+    const checks = checkpointProgress(task);
+    return (
     <article className="work-task" key={task.id}>
       <div className="work-task-heading">
         <button
@@ -177,6 +180,7 @@ export default function Workbench({
         {taskProject(task)?.title}{" "}
         {taskProject(task)?.type === "ADHOC" ? "· Ad hoc" : ""}
       </Link>
+      {task.processOrigin?.websiteDomain && <p className="muted small">Website MOT · {task.processOrigin.websiteDomain}</p>}
       <p className="small">
         {data.people.find((user) => user.id === task.assigneeId)?.name ??
           "Unassigned"}{" "}
@@ -207,14 +211,18 @@ export default function Workbench({
       {task.completionCriteria && (
         <p className="small">Done when: {task.completionCriteria}</p>
       )}
+      {!!checks.count && <p className={task.status === "DONE" && checks.resolved < checks.count ? "work-warning small" : "muted small"}>
+        {checks.resolved}/{checks.count} checkpoints resolved{task.evidenceRequired ? " · Evidence required" : ""}
+      </p>}
       {task.sopUrl && (
         <a href={task.sopUrl} target="_blank" rel="noreferrer">
           Open process ↗
         </a>
       )}
     </article>
-  );
-  const selected = editing;
+    );
+  };
+  const selected = editing ? data.tasks.find(task => task.id === editing.id) : null;
   return (
     <section className="workbench" id="tasks">
       <div className="page-head">
@@ -288,6 +296,7 @@ export default function Workbench({
             onSaved={saved}
             onCancel={() => setEditing(null)}
           />
+          <TaskCheckpoints task={selected} locked={false} />
         </EditorDialog>
       )}
       <details className="work-quick-add card">

@@ -7,6 +7,7 @@ import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { hashToken } from "@/lib/oauth";
+import { removeProject } from "@/modules/projects/delete-project";
 import {
   PROJECT_TYPES,
   ADHOC_STAGES,
@@ -214,10 +215,10 @@ const handler = createMcpHandler(
 
     server.tool(
       "delete_project",
-      "Delete a project and all its invoices, notes and attachments.",
+      "Delete a project and its local records. Projects with checkpoint evidence or saved MOT reports must be archived.",
       { id: z.string() },
       async ({ id }) => {
-        await prisma.project.delete({ where: { id } });
+        await removeProject(id);
         return json({ deleted: id });
       }
     );

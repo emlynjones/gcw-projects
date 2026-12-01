@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { ProcessDraft } from "@/modules/work/process-domain";
 import { PROJECT_STAGES, ADHOC_STAGES, STAGE_LABELS } from "@/lib/status";
+import { emptyCheckpointSpec } from "@/modules/work/checkpoint-domain";
 import TaskFields from "./TaskFields";
-import { archiveProcessAction, saveProcessAction, saveWorkTypeAction, type ProcessResult } from "./actions";
+import { archiveProcessAction, installWebsiteMotAction, saveProcessAction, saveWorkTypeAction, type ProcessResult } from "./actions";
 
 export type LibraryGroup = {
   id: string; archived: boolean; editVersion: number; applications: number;
@@ -15,7 +16,7 @@ export type LibraryGroup = {
 type WorkType = { id: string; name: string; archived: boolean };
 const blank = (): ProcessDraft => ({ editVersion: 0, name: "", description: "", changeSummary: "", items: [], rules: [] });
 
-export default function Library({ groups, workTypes }: { groups: LibraryGroup[]; workTypes: WorkType[] }) {
+export default function Library({ groups, workTypes, motInstalled }: { groups: LibraryGroup[]; workTypes: WorkType[]; motInstalled: boolean }) {
   const router = useRouter();
   const [draft, setDraft] = useState<ProcessDraft | null>(null);
   const [pending, setPending] = useState(false);
@@ -44,7 +45,10 @@ export default function Library({ groups, workTypes }: { groups: LibraryGroup[];
 
   return <>
     <div className="page-head"><div><h1>Process Library</h1><p className="muted">Reusable task groups for projects and ad-hoc work.</p></div>
-      <button className="btn" disabled={pending} onClick={() => { setDraft(blank()); setResult({}); }}>New group</button>
+      <div className="action-row">
+        {!motInstalled && <button className="btn btn-secondary" disabled={pending || !!draft} onClick={() => void run(installWebsiteMotAction)}>Install Website MOT</button>}
+        <button className="btn" disabled={pending} onClick={() => { setDraft(blank()); setResult({}); }}>New group</button>
+      </div>
     </div>
     {result.error && <p role="alert" className="work-warning">{result.error}</p>}
     {result.saved && <p role="status">{result.saved}</p>}
@@ -63,7 +67,7 @@ export default function Library({ groups, workTypes }: { groups: LibraryGroup[];
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDraft({ ...draft, items: draft.items.filter(i => i.itemId !== item.itemId).map(i => ({ ...i, dependencyIds: i.dependencyIds.filter(id => id !== item.itemId) })) })}>Remove task</button>
           </div>
         </div>)}
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDraft({ ...draft, items: [...draft.items, { itemId: crypto.randomUUID(), title: "", description: "", completionCriteria: "", sopUrl: null, priority: "NORMAL", estimatedHours: null, isMilestone: false, dependencyIds: [] }] })}>Add template task</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDraft({ ...draft, items: [...draft.items, { itemId: crypto.randomUUID(), title: "", description: "", completionCriteria: "", sopUrl: null, priority: "NORMAL", estimatedHours: null, isMilestone: false, dependencyIds: [], checkpointSpec: emptyCheckpointSpec }] })}>Add template task</button>
         <h3>Suggest this group when</h3>
         <p className="muted small">Each row is a matching scenario. All conditions in a row must match. With no rules, the group is available for manual application.</p>
         {draft.rules.map((rule, index) => <div className="work-form-grid process-item" key={index}>

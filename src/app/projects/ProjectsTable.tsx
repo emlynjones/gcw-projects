@@ -17,7 +17,7 @@ export type ProjectRow = {
   invoices: { amount: number }[];
 };
 
-export default function ProjectsTable({ projects }: { projects: ProjectRow[] }) {
+export default function ProjectsTable({ projects, searchPlaceholder = "Search projects or clients…" }: { projects: ProjectRow[]; searchPlaceholder?: string }) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
 
@@ -32,7 +32,7 @@ export default function ProjectsTable({ projects }: { projects: ProjectRow[] }) 
         type="text"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search projects or clients…"
+        placeholder={searchPlaceholder}
         className="mt"
         style={{ maxWidth: 320 }}
       />

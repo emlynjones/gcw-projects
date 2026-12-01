@@ -10,8 +10,9 @@ Instructions and acceptance criteria are copied into project tasks. SOP links
 open existing written procedures; linked external documents are not themselves
 versioned here.
 
-On either a project or an ad-hoc job, **Processes and templates → Apply template**
-opens a review. Choose tasks and customise fields, staff assignments and dates.
+On either a project or an ad-hoc job, open **Tasks → Apply process**
+and choose a published process. Review the tasks and customise fields, staff
+assignments and dates.
 Include prerequisites or remove the corresponding dependencies. Confirm to create
 ordinary tasks, with source group/version labels in the task table. The normal
 application is retry-safe. **Apply another copy** explicitly starts a separate
@@ -73,3 +74,69 @@ all changes since that backup and should only be an explicitly chosen recovery.
 Optional later work: bulk review across projects, dedicated SOP document versions,
 AI-drafted templates, relative-date rules, and explicitly enabled automatic task
 creation. None is needed to manage and apply the library.
+
+## GCW generic website project checklists
+
+The user-supplied starter set is kept in
+`src/modules/work/templates/gcw-project.json`: six groups and 78 tasks, with
+completion criteria and the conditional/bilingual requirements retained. Go live
+has Before, Cutover and Same day prefixes. Estimates, assignees, SOP links and
+dependencies are left unset so each project can be reviewed on its own terms.
+
+The explicit operator import publishes version 1 using the same application
+operation as the library editor. It requires an existing local staff/admin user
+for attribution and trusted local access to the target database. TypeScript must
+be installed to run this source-level operator tool.
+
+```sh
+DATABASE_URL='file:/absolute/path/to/application.db' \
+  node scripts/import-gcw-processes.mjs --actor-id LOCAL_STAFF_USER_ID --dry-run
+
+DATABASE_URL='file:/absolute/path/to/application.db' \
+  node scripts/import-gcw-processes.mjs --actor-id LOCAL_STAFF_USER_ID
+```
+
+The import creates a Website work type if needed. Suggestions are limited to
+PROJECT records classified as Website: Client onboarding → Onboarding,
+Functionality build → Designs Approved, Content import → Content Supplied,
+Final tweaks → Final Tweaks, Go live checklist → Go Live, and optional Aftercare
+→ Live. Either projects or ad-hoc jobs can still apply these groups manually.
+Existing projects are not reclassified and no operational tasks are created.
+
+Stable source-item identities make reruns safe: imported groups are skipped even
+after users rename tasks or groups, publish later versions, or archive a group.
+Name collisions without source identity stop the import for operator review.
+Existing versions and local edits are never overwritten by this starter import.
+It is intentionally not run automatically at container startup. Invoice and
+care-plan checklist items are manual operational checks; importing or applying
+these templates does not issue invoices or create recurring commitments.
+
+## Checkpoints and the Website MOT
+
+Add **Checkpoint setup** on a template task or an ordinary task. Checkpoints
+record a status, typed answers and optional internal notes. Enable **Evidence
+required to mark this task Done** only where unresolved checks must block
+completion. An authorised “Not applicable” requires a reason. An inaccessible
+check stays outstanding. The grade of a checked finding is independent of
+whether the check was carried out. Evidence history shows dated changes and
+their authors. Archive projects that have evidence or issued reports.
+
+In **Work → Process Library**, choose **Install Website MOT** once to publish
+the WordPress starter. The same explicit publication is available from a source
+checkout using the operator import with `--website-mot` and optionally
+`--dry-run`. It preserves earlier revisions and local edits on repeat runs.
+Apply the process to a project or ad-hoc job, entering the site domain in the
+review. **Apply another copy** starts a separate MOT for another domain or visit.
+The £100 + VAT price is informational and creates no project fee or invoice.
+
+Start with the off-site backup. Under **Tasks → Processes**, open
+**Review MOT report** to choose the overall rating, select graded findings and
+write the wording the client should see. Disclose incomplete coverage in the
+scope note. Saving retains a dated edition. Use **Print report** to print the
+A4 document or save it as PDF. Internal answers and notes remain in Work.
+
+For an existing database, take a recoverable database-volume backup and run
+`node scripts/upgrade-task-checkpoints.mjs` after the earlier upgrades and
+before schema sync. The container entrypoint runs these upgrades on startup.
+Existing tasks and process revisions require no backfill. The application’s
+JSON backup excludes Work data, including evidence and saved reports.

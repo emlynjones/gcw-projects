@@ -13,6 +13,7 @@ import {
   dueOrder,
   awaitingInvoice,
 } from "@/lib/status";
+import AdhocWaitingCards from "./projects/AdhocWaitingCards";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,8 @@ export default async function Dashboard() {
   const adhoc = withLife
     .filter((p) => p.type === "ADHOC" && p.stage !== LOST && !isFinished(p))
     .sort((a, b) => dueOrder(a) - dueOrder(b));
+  const activeAdhoc = adhoc.filter((p) => p.stage === "DOING");
+  const waitingAdhoc = adhoc.filter((p) => p.stage === "QUOTED" || p.stage === "ENQUIRY");
 
   // Delivered but never billed — the one finished state that still owes money,
   // so it gets a line rather than disappearing into the archive.
@@ -112,22 +115,21 @@ export default async function Dashboard() {
         </div>
       )}
 
-      {/* Ad-hoc still to do, most pressing first */}
-      <div className="card dashboard-adhoc">
+      <section className="dashboard-adhoc-active">
         <div className="page-head" style={{ marginBottom: 10 }}>
-          <h2 style={{ margin: 0 }}>Ad-hoc work</h2>
+          <div><h2 style={{ margin: 0 }}>Active ad-hoc work</h2><p className="muted small section-intro">Jobs currently being delivered</p></div>
           <Link href="/projects?type=ADHOC" className="small">
             all ad-hoc →
           </Link>
         </div>
-        {adhoc.length === 0 ? (
+        {activeAdhoc.length === 0 ? (
           <p className="muted small" style={{ margin: 0 }}>
-            Nothing outstanding.
+            No ad-hoc jobs are currently in progress.
           </p>
         ) : (
           <table className="compact">
             <tbody>
-              {adhoc.map((p) => (
+              {activeAdhoc.map((p) => (
                 <tr key={p.id}>
                   <td>
                     <Link href={`/projects/${p.id}`}>{p.title}</Link>
@@ -154,7 +156,15 @@ export default async function Dashboard() {
             </tbody>
           </table>
         )}
-      </div>
+      </section>
+
+      <section className="dashboard-adhoc-waiting">
+        <div className="section-heading">
+          <div><h2>Waiting for client</h2><p className="muted small section-intro">Enquiries and quotes that need a decision</p></div>
+          <span className="muted small">{waitingAdhoc.length} waiting</span>
+        </div>
+        <AdhocWaitingCards jobs={waitingAdhoc} />
+      </section>
 
       {/* Projects by stage, nearest delivery first */}
       <div className="page-head dashboard-projects-head" style={{ marginBottom: 10 }}>

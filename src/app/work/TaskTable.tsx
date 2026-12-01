@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { STATUSES, STATUS_LABELS } from "@/modules/work/domain";
 import type { WorkData } from "@/modules/work/application";
 import TaskEditor from "./TaskEditor";
 import TaskNotes from "./TaskNotes";
 import TaskSummary from "./TaskSummary";
+import TaskCheckpoints, { checkpointProgress } from "./TaskCheckpoints";
 import { taskProgressSummary } from "@/modules/work/summary";
 import {
   createTaskRowAction,
@@ -78,10 +79,12 @@ function TaskRow({
   }
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   async function save(patch: Partial<RowValues>) {
     setPending(true);
     setError("");
+    setNotice("");
     const result = await updateTaskRowAction(task.id, version, patch);
     setPending(false);
     if (result.error) {
@@ -92,6 +95,7 @@ function TaskRow({
     }
     setCommitted({ ...committed, ...patch });
     setVersion(result.version ?? version + 1);
+    setNotice(result.warning ?? "");
     router.refresh();
   }
   const change = (patch: Partial<RowValues>) => {
@@ -104,10 +108,12 @@ function TaskRow({
   const overdue =
     !!values.dueDate && values.dueDate < today && values.status !== "DONE";
   const off = locked || pending;
-  const saved = useCallback(() => {
+  const saved = useCallback((_version?: number, warning?: string) => {
+    setNotice(warning ?? "");
     onToggle();
     router.refresh();
   }, [onToggle, router]);
+  const checks = checkpointProgress(task);
 
   return (
     <>
@@ -172,7 +178,12 @@ function TaskRow({
               </span>
             )}
           </div>
-          {task.processOrigin && <div className="task-process-origin muted small" title={`Applied from template version ${task.processOrigin.number}`}>{task.processOrigin.name} · v{task.processOrigin.number}</div>}
+          {task.processOrigin && <div className="task-process-origin muted small" title={`Applied from template version ${task.processOrigin.number}`}>
+            {task.processOrigin.name} · v{task.processOrigin.number}{task.processOrigin.websiteDomain && ` · ${task.processOrigin.websiteDomain}`}
+          </div>}
+          {!!checks.count && <div className={values.status === "DONE" && checks.resolved < checks.count ? "work-warning small" : "muted small"}>
+            {checks.resolved}/{checks.count} checkpoints resolved{task.evidenceRequired ? " · Evidence required" : ""}
+          </div>}
         </td>
         <td>
           <select
@@ -227,20 +238,27 @@ function TaskRow({
           </td>
         </tr>
       )}
+      {notice && <tr><td /><td colSpan={4} role="status" className="work-warning task-error">{notice}</td></tr>}
       {expanded && (
         <tr className="task-expanded">
           <td />
           <td colSpan={4}>
-            <TaskEditor
+            {!locked && <TaskEditor
               data={data}
               task={{ ...task, version }}
               variant="details"
               rowValues={values}
               onSaved={saved}
               onCancel={onToggle}
-            />
+            />}
+            {locked && <div className="stack">
+              {task.description && <p className="process-text">{task.description}</p>}
+              {task.completionCriteria && <p className="small">Done when: {task.completionCriteria}</p>}
+              {task.sopUrl && <a href={task.sopUrl}>Open process</a>}
+            </div>}
+            <TaskCheckpoints task={task} locked={locked} />
             <TaskNotes task={task} locked={locked} />
-            {!locked && (
+            {!locked && !task.hasCheckpointHistory && (
               <DeleteTask
                 taskId={task.id}
                 projectId={task.projectId}
@@ -401,11 +419,13 @@ export default function TaskTable({
   projectId,
   today,
   archived,
+  processes,
 }: {
   data: WorkData;
   projectId: string;
   today: string;
   archived: boolean;
+  processes: ReactNode;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -436,6 +456,7 @@ export default function TaskTable({
             ` · Milestones ${milestones.filter((task) => task.status === "DONE").length}/${milestones.length}`}
         </p>
       </div>
+      {processes}
       <TaskSummary text={taskProgressSummary(data.projects.find((project) => project.id === projectId)?.title ?? "Work", tasks)} />
       <div className="task-table-wrap">
         <table className="task-table">

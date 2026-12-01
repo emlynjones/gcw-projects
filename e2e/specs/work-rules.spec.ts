@@ -65,6 +65,7 @@ test("task application preserves relationships, dependencies and concurrent edit
     priority: "NORMAL",
     estimatedHours: "",
     plannedDate: "",
+    plannedPeriod: "",
     dueDate: "",
     completionCriteria: "",
     sopUrl: "",

@@ -1,0 +1,131 @@
+{
+  "workType": "Website",
+  "groups": [
+    {
+      "key": "onboarding",
+      "name": "Client onboarding",
+      "stage": "ONBOARDING",
+      "description": "GCW generic project task template — 1. Client onboarding. Confirm scope, responsibilities, content, access and the delivery arrangements before the build.",
+      "tasks": [
+        ["Contract signed and deposit invoice raised/paid", "Signed contract recorded; deposit invoice and its current payment status verified in Xero."],
+        ["Project created in Dubsado/GCW Projects with named client contact and decision-maker", "Project record exists with a named client contact and decision-maker."],
+        ["Discovery questionnaire sent and returned", "Completed discovery questionnaire received and available to the project team."],
+        ["Kick-off call booked, with agreed timeline and key dates", "Kick-off call booked and the agreed timeline and key dates recorded."],
+        ["Brand assets received (logos, fonts, colours, guidelines)", "Required logos, fonts, colours and brand guidelines received and accessible to the team."],
+        ["Access received: domain registrar, DNS, current hosting, existing CMS, analytics, Search Console, Google Business Profile", "Access to each relevant system verified; credentials shared through the agreed secure channel."],
+        ["Sitemap and page list agreed", "Agreed sitemap and page list recorded for the project."],
+        ["Welsh/English requirements confirmed (translation supplier, who supplies Welsh content, Welsh Language Standards if public sector)", "Language requirements, translation responsibilities and any applicable public-sector Welsh Language Standards requirements recorded."],
+        ["Content owner and deadline for supplying content agreed", "Named content owner and content-supply deadline agreed and recorded."],
+        ["Hosting and care plan confirmed", "Client's agreed hosting and care-plan arrangements recorded."],
+        ["Staging site created (noindex on, password protected)", "Staging site available to the team with noindex and password protection verified."],
+        ["GCW Feedback set up on staging", "GCW Feedback available and working on the staging site."],
+        ["Existing site audit: URLs, traffic, top pages, plugins, integrations", "Existing-site URLs, traffic, top pages, plugins and integrations documented where an existing site is present."]
+      ]
+    },
+    {
+      "key": "functionality",
+      "name": "Functionality build",
+      "stage": "DESIGNS_APPROVED",
+      "description": "GCW generic project task template — 2. Functionality build. Build the agreed WordPress functionality. Review bilingual, integration and WooCommerce items for applicability when applying this group.",
+      "tasks": [
+        ["Clean WP install: theme/Divi, child theme, core plugin set, MU plugins", "Clean WordPress installation prepared with the agreed theme/Divi, child theme, core plugins and MU plugins."],
+        ["Global design settings: colours, typography, spacing, Divi presets", "Global colours, typography, spacing and Divi presets match the agreed design."],
+        ["Header, footer and menus built (including bilingual menus)", "Header, footer and navigation work as agreed, including bilingual menus where required."],
+        ["WPML configured: languages, switcher, string translation, URL structure", "Where bilingual delivery is required, WPML languages, switcher, string translation and URL structure are configured and checked."],
+        ["Page templates and custom post types/ACF fields built", "Required page templates, custom post types and ACF fields are available and work with the agreed content structure."],
+        ["Forms built and tested, including spam protection and GDPR consent", "Agreed forms work, spam protection is enabled and the required consent controls are present."],
+        ["SMTP/transactional email configured", "SMTP/transactional email is configured and a test message is delivered."],
+        ["Integrations connected (CRM, booking, payments, maps, social feeds)", "Each agreed integration is connected and its relevant function verified."],
+        ["WooCommerce, if applicable: products, tax, shipping, payment gateway in test mode, order emails", "If applicable, WooCommerce products, tax, shipping, test-mode payment gateway and order emails are configured and checked."],
+        ["SEO plugin installed, with titles, meta and schema templates", "Agreed SEO plugin installed with title, metadata and schema templates configured."],
+        ["Analytics and consent banner set up", "Agreed analytics and consent banner are installed and configured."],
+        ["Security: login protection, 2FA, WAF, file permissions", "Applicable login protection, 2FA, WAF and file permissions are configured and checked."],
+        ["Backups scheduled", "Backup schedule configured and its destination confirmed."],
+        ["Accessibility baseline: contrast, focus states, heading structure, skip link", "Build reviewed for contrast, visible focus, heading structure and a working skip link."],
+        ["Internal build review before client sees it", "Internal build review completed and identified blocking issues resolved before sharing with the client."]
+      ]
+    },
+    {
+      "key": "content",
+      "name": "Content import",
+      "stage": "CONTENT_SUPPLIED",
+      "description": "GCW generic project task template — 3. Content import. Prepare, import and review the agreed content. Apply Welsh/English, migration and document items where relevant.",
+      "tasks": [
+        ["Content received, or placeholder deadline chased", "Content received, or the outstanding content and follow-up deadline recorded with the content owner."],
+        ["Content audit: keep, rewrite or drop", "Existing content classified as keep, rewrite or drop where applicable."],
+        ["Redirect map started (old URL to new URL)", "Initial old-to-new URL redirect map recorded for an existing-site migration."],
+        ["Pages, posts and CPTs imported or built", "Agreed pages, posts and custom post type content imported or built."],
+        ["Welsh and English versions matched and linked in WPML", "Required Welsh and English content versions matched and linked in WPML."],
+        ["Media imported, compressed, renamed, with alt text in both languages", "Relevant media imported, compressed and clearly named, with appropriate alt text in the required languages."],
+        ["Internal links and menus checked for broken links", "Internal links and menus checked and identified broken links resolved."],
+        ["Documents/PDFs uploaded and linked, with accessible versions where needed", "Required documents uploaded and linked, with accessible alternatives where needed."],
+        ["Meta titles and descriptions written (both languages)", "Page metadata completed in each required language."],
+        ["Legal pages in place: privacy, cookies, accessibility statement, terms", "Agreed privacy, cookie, accessibility and terms pages supplied or approved by the responsible owner and in place."],
+        ["Client content review round via GCW Feedback", "Content review shared through GCW Feedback and the client's responses recorded."]
+      ]
+    },
+    {
+      "key": "final-tweaks",
+      "name": "Final tweaks",
+      "stage": "FINAL_TWEAKS",
+      "description": "GCW generic project task template — 4. Final tweaks. Complete the consolidated change list, final testing and written sign-off. Include payment and pre-launch invoicing checks where applicable.",
+      "tasks": [
+        ["One consolidated list of client changes, signed off", "One consolidated client change list agreed and signed off."],
+        ["Changes actioned and ticked off against the list", "Each agreed change actioned and its outcome recorded against the consolidated list."],
+        ["Cross-browser and device testing (Chrome, Safari, Firefox, iOS, Android)", "Agreed browser and device checks completed, with blocking issues resolved."],
+        ["Accessibility pass (WCAG 2.2 AA): keyboard, screen reader spot check, forms, alt text", "Accessibility review against the stated WCAG 2.2 AA target recorded, covering keyboard use, a screen-reader spot check, forms and alt text, with outstanding issues identified."],
+        ["Performance: Lighthouse/PageSpeed, image sizes, caching, unused plugins removed", "Lighthouse/PageSpeed results reviewed; image sizes and caching checked; unused plugins removed."],
+        ["All forms tested end to end, with email delivery checked", "Every form tested from submission through receipt, including email delivery."],
+        ["Payments tested with test transactions, if applicable", "If applicable, test transactions completed and their outcomes verified."],
+        ["Broken link and 404 check", "Broken-link and 404 checks completed and identified launch-blocking issues resolved."],
+        ["Welsh/English parity check (every page, menu, form message and error)", "For bilingual projects, pages, navigation, form messages and error messages checked for Welsh/English parity."],
+        ["SEO check: headings, canonicals, sitemap, schema", "Headings, canonical URLs, sitemap and schema checked for the agreed content."],
+        ["Redirect map finalised and tested on staging", "Migration redirect map finalised and relevant redirects tested on staging."],
+        ["Final client sign-off in writing", "Written client sign-off received and recorded."],
+        ["Final invoice sent, if due before launch", "If due before launch, the final invoice has been sent through the agreed accounting workflow and its status verified in Xero."]
+      ]
+    },
+    {
+      "key": "go-live",
+      "name": "Go live checklist",
+      "stage": "GO_LIVE",
+      "description": "GCW generic project task template — 5. Go live checklist. Tasks are ordered Before, Cutover and Same day. Agree the launch window, preserve email/DNS settings and verify the live site after cutover.",
+      "tasks": [
+        ["Before — Full backup of old site and staging", "Recoverable backups of staging and any existing live site completed before cutover."],
+        ["Before — DNS TTL lowered 24–48 hours ahead", "Relevant DNS TTL lowered 24–48 hours before the agreed cutover, where applicable."],
+        ["Before — Email records documented (MX, SPF, DKIM, DMARC) so nothing breaks", "Current MX, SPF, DKIM and DMARC records documented and available during cutover."],
+        ["Before — Launch time agreed with client (low-traffic window)", "Client has agreed the launch time and a suitable low-traffic window."],
+        ["Cutover — Migrate to live, with search-replace of URLs", "Site migrated to the live environment and URL search-replace completed where required."],
+        ["Cutover — Remove noindex and password protection", "Staging noindex directives and password protection removed from the public live site as appropriate."],
+        ["Cutover — SSL installed, HTTPS forced", "Valid SSL certificate installed and HTTPS redirects working."],
+        ["Cutover — DNS switched", "Required DNS changes made and the live destination checked while preserving email records."],
+        ["Cutover — Redirects live", "Agreed redirects enabled and checked against the redirect map."],
+        ["Cutover — Payment gateway switched to live, with a real test transaction (if applicable)", "If applicable, live payment mode enabled and an authorised real test transaction verified."],
+        ["Cutover — Caching enabled and cleared", "Live caching enabled as agreed and caches cleared following deployment."],
+        ["Same day — Test forms, emails, search, language switcher and key journeys on live", "Applicable forms, emails, search, language switching and key journeys tested on the live site."],
+        ["Same day — Analytics and consent banner confirmed working", "Live analytics and consent behaviour checked."],
+        ["Same day — Sitemap submitted to Search Console, with old/new property checked", "Sitemap submitted and relevant old/new Search Console properties checked."],
+        ["Same day — Google Business Profile URL updated", "Google Business Profile website URL checked and updated where required."],
+        ["Same day — Uptime monitoring on", "Uptime monitoring enabled for the live site."],
+        ["Same day — Backup schedule confirmed on live", "Live backup schedule and destination verified."],
+        ["Same day — 404 monitoring on for the first 2 weeks", "404 monitoring enabled with an owner and a two-week monitoring period recorded."]
+      ]
+    },
+    {
+      "key": "aftercare",
+      "name": "Aftercare (optional)",
+      "stage": "LIVE",
+      "description": "GCW generic project task template — 6. Optional aftercare. Review the agreed handover, training, care-plan arrangements and post-launch follow-up before applying this group.",
+      "tasks": [
+        ["Handover doc and login details sent securely", "Handover document shared and login details delivered through the agreed secure channel."],
+        ["CMS training or video walkthrough", "Agreed CMS training or video walkthrough delivered and made available to the client."],
+        ["Care plan activated", "Where agreed, explicit recurring-service handover completed and the care-plan contract confirmed in the recurring module."],
+        ["2-week post-launch check (404s, Search Console errors, form submissions)", "Post-launch check completed after two weeks, covering 404s, Search Console errors and form submissions."],
+        ["Final invoice and project closure", "Final invoicing position checked in Xero and operational project closure recorded when appropriate."],
+        ["Review/testimonial request and case study permission", "Review/testimonial request made and the client's case-study permission decision recorded."],
+        ["Dev/staging environment retired", "Unneeded dev/staging environment retired after confirming handover and any continuing need."],
+        ["Lessons learned noted against the template", "Lessons learned recorded for review in a future template draft; published template history retained."]
+      ]
+    }
+  ]
+}

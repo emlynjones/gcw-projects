@@ -12,6 +12,7 @@ import {
   gbp,
 } from "@/lib/status";
 import ProjectsTable from "./ProjectsTable";
+import AdhocWaitingCards from "./AdhocWaitingCards";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,9 @@ export default async function ProjectsPage({
       ? []
       : inWorkOrder(withLife.filter((p) => isFinished(p) || p.lifecycle === "LOST"));
   const archiveValue = archived.reduce((n, p) => n + p.totalValue, 0);
+  const useAdhocSplit = typeFilter === "ADHOC" && !lifeFilter && !clientFilter;
+  const activeAdhoc = projects.filter((p) => p.stage === "DOING");
+  const waitingAdhoc = projects.filter((p) => p.stage === "ENQUIRY" || p.stage === "QUOTED");
 
   const qs = (params: Record<string, string | undefined>) => {
     const merged = { life: lifeFilter, type: typeFilter, client: clientFilter, ...params };
@@ -129,7 +133,24 @@ export default async function ProjectsPage({
         </Link>
       </div>
 
-      <ProjectsTable projects={projects} />
+      {useAdhocSplit ? (
+        <div className="adhoc-index">
+          <section>
+            <div className="section-heading">
+              <div><h2>Active work</h2><p className="muted section-intro">Ad-hoc jobs currently being delivered</p></div>
+              <span className="muted small">{activeAdhoc.length} active</span>
+            </div>
+            <ProjectsTable projects={activeAdhoc} searchPlaceholder="Search active jobs or clients…" />
+          </section>
+          <section>
+            <div className="section-heading">
+              <div><h2>Waiting for client</h2><p className="muted section-intro">Enquiries and quotes awaiting a decision</p></div>
+              <span className="muted small">{waitingAdhoc.length} waiting</span>
+            </div>
+            <AdhocWaitingCards jobs={waitingAdhoc} />
+          </section>
+        </div>
+      ) : <ProjectsTable projects={projects} />}
 
       {archived.length > 0 && (
         <details className="card archive">

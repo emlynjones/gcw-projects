@@ -2,6 +2,7 @@
 
 import type { ProcessFields } from "@/modules/work/process-domain";
 import { PRIORITIES } from "@/modules/work/domain";
+import CheckpointSpecEditor from "../CheckpointSpecEditor";
 
 export default function TaskFields({ value, onChange, prerequisites, disabled = false }: {
   value: ProcessFields; onChange: (value: ProcessFields) => void;
@@ -25,5 +26,6 @@ export default function TaskFields({ value, onChange, prerequisites, disabled = 
         </label>)}</fieldset>}
       </div>
     </details>
+    <CheckpointSpecEditor value={value.checkpointSpec} onChange={checkpointSpec => change({ checkpointSpec })} />
   </fieldset>;
 }

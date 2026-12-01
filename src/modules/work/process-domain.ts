@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { assertAcyclic, dateOnly, PRIORITIES } from "./domain";
+import { checkpointSpecSchema, emptyCheckpointSpec } from "./checkpoint-domain";
+import { websiteDomain } from "./website-mot-domain";
 
 export const processFields = z.object({
   title: z.string().trim().min(1, "Enter a task title").max(200),
@@ -10,14 +12,15 @@ export const processFields = z.object({
   estimatedHours: z.number().finite().min(0).max(10000).nullable(),
   isMilestone: z.boolean().default(false),
   dependencyIds: z.array(z.string().min(1)).max(200).default([]),
+  checkpointSpec: checkpointSpecSchema.default(emptyCheckpointSpec),
 });
 export type ProcessFields = z.infer<typeof processFields>;
-export const FIELD_NAMES = ["title", "description", "completionCriteria", "sopUrl", "priority", "estimatedHours", "isMilestone", "dependencyIds"] as const;
+export const FIELD_NAMES = ["title", "description", "completionCriteria", "sopUrl", "priority", "estimatedHours", "isMilestone", "dependencyIds", "checkpointSpec"] as const;
 export type ProcessField = typeof FIELD_NAMES[number];
 export const FIELD_LABELS: Record<ProcessField, string> = {
   title: "Title", description: "Instructions", completionCriteria: "Acceptance criteria",
   sopUrl: "SOP link", priority: "Priority", estimatedHours: "Estimated hours",
-  isMilestone: "Milestone", dependencyIds: "Prerequisites",
+  isMilestone: "Milestone", dependencyIds: "Prerequisites", checkpointSpec: "Checkpoints",
 };
 export const processRule = z.object({
   projectType: z.enum(["PROJECT", "ADHOC"]).nullable(),
@@ -37,6 +40,7 @@ export type ProcessDraft = z.infer<typeof processDraft>;
 export const applyProcessInput = z.object({
   projectId: z.string().min(1), revisionId: z.string().min(1),
   occurrence: z.union([z.literal("primary"), z.string().uuid()]),
+  websiteDomain: websiteDomain.optional(),
   items: z.array(processFields.extend({
     itemId: z.string().min(1),
     assigneeId: z.string().min(1).nullable(),

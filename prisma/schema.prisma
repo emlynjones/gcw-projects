@@ -52,6 +52,7 @@ model Project {
   files             ProjectFile[]
   services          ProjectService[]
   tasks             Task[]
+  adhocQuoteTasks   AdhocQuoteTask[]
   workTypeId        String?
   workType          WorkType? @relation(fields: [workTypeId], references: [id], onDelete: SetNull)
   processApplications ProcessApplication[]
@@ -98,6 +99,24 @@ model ProjectService {
   sortOrder    Int      @default(0)
   xeroItemCode String? // copied from the price list when added, editable after
   createdAt    DateTime @default(now())
+  adhocQuoteTasks AdhocQuoteTask[]
+}
+
+// Reviewed delivery plan captured with an ad-hoc quote. These become Work tasks
+// only when approval is recorded; source identity makes that transition retry-safe.
+model AdhocQuoteTask {
+  id String @id @default(cuid())
+  projectId String
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectServiceId String
+  projectService ProjectService @relation(fields: [projectServiceId], references: [id], onDelete: Cascade)
+  title String
+  estimatedHours Float
+  task Task?
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+  @@index([projectServiceId])
 }
 
 // App-wide key/value settings. Secret values (AI API keys) are stored encrypted.
@@ -230,6 +249,8 @@ model Task {
   dependents TaskDependency[] @relation("Prerequisite")
   notes TaskNote[]
   processItem AppliedProcessItem?
+  sourceAdhocQuoteTaskId String? @unique
+  sourceAdhocQuoteTask AdhocQuoteTask? @relation(fields: [sourceAdhocQuoteTaskId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

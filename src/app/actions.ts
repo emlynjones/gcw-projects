@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
-import { isStageFor, isProjectType, isInvoiceKind, canMarkLost, LOST } from "@/lib/status";
+import { isStageFor, isProjectType, isInvoiceKind, canMarkLost, stagesFor, LOST } from "@/lib/status";
 import { importXeroContact } from "@/modules/accounting/xero/contacts";
 import { saveUpload, deleteUpload } from "@/lib/files";
 import { removeProject } from "@/modules/projects/delete-project";
@@ -134,6 +134,17 @@ export async function updateProject(id: string, formData: FormData) {
   revalidatePath("/");
 }
 
+export async function updateAdhocJobDetails(id: string, formData: FormData) {
+  await requireUser();
+  const project = await prisma.project.findUniqueOrThrow({ where: { id }, select: { type: true } });
+  if (project.type !== "ADHOC") throw new Error("This operation is only available for ad-hoc jobs");
+  const title = str(formData, "title");
+  if (!title) throw new Error("Enter a job title");
+  await prisma.project.update({ where: { id }, data: { title, startDate: optDate(formData, "startDate"), targetDate: optDate(formData, "targetDate") } });
+  revalidatePath(`/projects/${id}`);
+  revalidatePath("/projects");
+}
+
 /** Lightweight save of just the description/tasks (used by the ad-hoc details card). */
 export async function saveDescription(id: string, formData: FormData) {
   await requireUser();
@@ -166,9 +177,32 @@ export async function setProjectStage(id: string, stage: string) {
   const project = await prisma.project.findUniqueOrThrow({ where: { id } });
   if (!isStageFor(project.type, stage)) throw new Error(`Invalid stage ${stage} for ${project.type}`);
   if (stage === LOST && !canMarkLost(project.stage)) throw new Error("Only enquiries can be marked lost");
+  if (project.type === "ADHOC" && stage !== LOST) {
+    const track = stagesFor("ADHOC") as readonly string[];
+    const from = track.indexOf(project.stage);
+    const to = track.indexOf(stage);
+    if (to > from + 1) throw new Error("Ad-hoc job stages must be completed in order");
+    if (to === from + 1) {
+      const state = await prisma.project.findUniqueOrThrow({ where: { id }, select: { services: { select: { id: true } }, adhocQuoteTasks: { select: { id: true, title: true, estimatedHours: true, task: { select: { id: true } } } }, tasks: { select: { status: true } }, invoices: { select: { id: true } } } });
+      if (stage === "QUOTED" && !state.services.length) throw new Error("Add at least one quote line before marking the quote sent");
+      // Legacy quotes already stored their proposed work as Task rows. Keep
+      // those jobs approvable without duplicating their existing tasks.
+      if (stage === "DOING" && !state.adhocQuoteTasks.length && !state.tasks.length) throw new Error("The approved quote needs at least one planned delivery task");
+      if (stage === "DONE" && state.tasks.some((task) => task.status !== "DONE")) throw new Error("Complete every delivery task before marking the job done");
+      if (stage === "INVOICED" && !state.invoices.length) throw new Error("Record or link the invoice before marking the job invoiced");
+    }
+  }
   // Reaching LIVE records the actual completion date (for duration reporting) unless already set.
   const completedDate = stage === "LIVE" && !project.completedDate ? new Date() : undefined;
-  await prisma.project.update({ where: { id }, data: { stage, completedDate } });
+  if (project.type === "ADHOC" && stage === "DOING") {
+    await prisma.$transaction(async (tx) => {
+      const plans = await tx.adhocQuoteTask.findMany({ where: { projectId: id }, include: { task: true } });
+      for (const plan of plans) if (!plan.task) await tx.task.create({ data: { projectId: id, title: plan.title, estimatedHours: plan.estimatedHours, sourceAdhocQuoteTaskId: plan.id } });
+      await tx.project.update({ where: { id }, data: { stage } });
+    });
+  } else {
+    await prisma.project.update({ where: { id }, data: { stage, completedDate } });
+  }
   revalidatePath(`/projects/${id}`);
   revalidatePath("/projects");
   revalidatePath("/");

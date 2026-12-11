@@ -70,6 +70,7 @@ import FinalInvoicePanel from "./FinalInvoicePanel";
 import AdhocQuoteBuilder from "./AdhocQuoteBuilder";
 import QuoteChaser from "./QuoteChaser";
 import { projectHasAuditRecords } from "@/modules/projects/delete-project";
+import AdhocJobDetail from "./AdhocJobDetail";
 
 export const dynamic = "force-dynamic";
 
@@ -81,10 +82,10 @@ export default async function ProjectPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ modal?: string }>;
+  searchParams: Promise<{ modal?: string; tab?: string }>;
 }) {
   const { id } = await params;
-  const { modal } = await searchParams;
+  const { modal, tab } = await searchParams;
   const project = await prisma.project.findUnique({
     where: { id },
     include: {
@@ -95,7 +96,8 @@ export default async function ProjectPage({
       devSites: { orderBy: { createdAt: "asc" } },
       files: { orderBy: { createdAt: "asc" } },
       services: { orderBy: { sortOrder: "asc" } },
-      tasks: { orderBy: { createdAt: "asc" }, select: { title: true, estimatedHours: true, status: true } },
+      adhocQuoteTasks: { orderBy: { createdAt: "asc" } },
+      tasks: { orderBy: { createdAt: "asc" }, select: { title: true, estimatedHours: true, status: true, sourceAdhocQuoteTask: { select: { projectServiceId: true } } } },
     },
   });
   if (!project) notFound();
@@ -177,6 +179,10 @@ export default async function ProjectPage({
     } catch (e) {
       xeroFetchError = e instanceof Error ? e.message : "Xero fetch failed";
     }
+  }
+
+  if (isAdhoc && !showAddModal && !showLinkModal) {
+    return <AdhocJobDetail project={project} tab={tab} priceList={priceList} aiConfigured={ai.configured} xeroConnected={!!xeroConn} />;
   }
 
   const clients = await prisma.client.findMany({ orderBy: { name: "asc" } });

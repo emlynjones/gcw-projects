@@ -6,11 +6,11 @@ import { saveAdhocQuoteAction, suggestAdhocQuoteTasksAction } from "./quote-acti
 
 type CatalogueItem = { id: string; name: string; description: string | null; price: number; unit: string; category: string };
 type SavedLine = { id: string; name: string; price: number; quantity: number; unit: string };
-type QuoteTask = { title: string; estimatedHours: number };
+type QuoteTask = { title: string; estimatedHours: number; serviceId?: string };
 
 const money = (value: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(value);
 
-function quoteText(clientName: string, jobTitle: string, lines: { name: string; price: number; quantity: number; unit: string }[], tasks: QuoteTask[]) {
+function quoteText(clientName: string, jobTitle: string, lines: { id?: string; name: string; price: number; quantity: number; unit: string }[], tasks: QuoteTask[]) {
   const total = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
   const hours = tasks.reduce((sum, task) => sum + task.estimatedHours, 0);
   return [
@@ -29,7 +29,7 @@ export default function AdhocQuoteBuilder({ projectId, jobTitle, clientName, cat
 }) {
   const router = useRouter();
   const [lines, setLines] = useState([{ serviceId: "", quantity: 1 }]);
-  const [tasks, setTasks] = useState<QuoteTask[]>([{ title: jobTitle, estimatedHours: 1 }]);
+  const [tasks, setTasks] = useState<QuoteTask[]>([{ title: jobTitle, estimatedHours: 1, serviceId: "" }]);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -56,7 +56,7 @@ export default function AdhocQuoteBuilder({ projectId, jobTitle, clientName, cat
     if (!serviceIds.length) { setError("Choose at least one service first."); return; }
     setPending(true); setError(""); setNotice("");
     const result = await suggestAdhocQuoteTasksAction(projectId, serviceIds);
-    if (result.tasks) setTasks(result.tasks);
+    if (result.tasks) setTasks(result.tasks.map((task) => ({ ...task, serviceId: selectedLines[0]?.id ?? "" })));
     if (result.error) setError(result.error);
     setPending(false);
   };
@@ -88,14 +88,15 @@ export default function AdhocQuoteBuilder({ projectId, jobTitle, clientName, cat
       <div><div className="page-head"><div className="report-subhead">Tight delivery tasks</div>{aiConfigured && <button type="button" className="btn btn-secondary btn-sm" disabled={pending} onClick={suggest}>✨ Suggest up to 5</button>}</div>
         {tasks.map((task, index) => <div className="quote-row quote-task-row" key={index}>
           <input maxLength={200} value={task.title} aria-label={`Task ${index + 1}`} onChange={(event) => setTasks((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, title: event.target.value } : item))} />
+          <select aria-label={`Service for task ${index + 1}`} value={task.serviceId} onChange={(event) => setTasks((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, serviceId: event.target.value } : item))}><option value="">Choose service…</option>{selectedLines.map((line) => <option value={line.id} key={line.id}>{line.name}</option>)}</select>
           <label><input type="number" min="0.25" max="1000" step="0.25" value={task.estimatedHours} onChange={(event) => setTasks((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, estimatedHours: Number(event.target.value) } : item))} /> h</label>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTasks((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</button>
         </div>)}
-        {tasks.length < 6 && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTasks((current) => [...current, { title: "", estimatedHours: 1 }])}>+ Add task</button>}
+        {tasks.length < 6 && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTasks((current) => [...current, { title: "", estimatedHours: 1, serviceId: selectedLines[0]?.id ?? "" }])}>+ Add task</button>}
       </div>
       <div className="quote-total"><strong>{money(selectedLines.reduce((sum, line) => sum + line.price * line.quantity, 0))} ex-VAT</strong><span>{tasks.reduce((sum, task) => sum + (task.estimatedHours || 0), 0)} estimated hours</span></div>
       {selectedLines.length > 0 && <details><summary>Preview email copy</summary><pre className="quote-copy">{text}</pre><button type="button" className="btn btn-secondary btn-sm" onClick={copy}>Copy preview</button></details>}
-      <div><button type="button" className="btn" disabled={pending} onClick={save}>{pending ? "Saving…" : "Save quote and create tasks"}</button></div>
+      <div><button type="button" className="btn" disabled={pending} onClick={save}>{pending ? "Saving…" : "Save quote and mark sent"}</button></div>
       {notice && <p role="status">{notice}</p>}{error && <p role="alert" className="work-warning">{error}</p>}
     </div>
   </div>;

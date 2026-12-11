@@ -6,16 +6,19 @@ const quoteLine = z.object({
   serviceId: z.string().min(1),
   quantity: z.number().finite().positive().max(1000),
 });
-const quoteTask = z.object({
+const suggestedTask = z.object({
   title: z.string().trim().min(1).max(200),
   estimatedHours: z.number().finite().min(0.25).max(1000).multipleOf(0.25),
+});
+const quoteTask = suggestedTask.extend({
+  serviceId: z.string().min(1),
 });
 const quoteInput = z.object({
   projectId: z.string().min(1),
   lines: z.array(quoteLine).min(1).max(12),
   tasks: z.array(quoteTask).min(1).max(6),
 });
-const aiTasks = z.array(quoteTask).min(1).max(5);
+const aiTasks = z.array(suggestedTask).min(1).max(5);
 
 export async function saveAdhocQuote(input: unknown) {
   const value = quoteInput.parse(input);
@@ -34,10 +37,11 @@ export async function saveAdhocQuote(input: unknown) {
     if (catalogue.length !== serviceIds.length) throw new Error("One or more catalogue services are unavailable.");
     const byId = new Map(catalogue.map((service) => [service.id, service]));
     let totalValue = 0;
+    const projectServiceByCatalogueId = new Map<string, string>();
     for (const [sortOrder, line] of value.lines.entries()) {
       const service = byId.get(line.serviceId)!;
       totalValue += service.price * line.quantity;
-      await tx.projectService.create({
+      const projectService = await tx.projectService.create({
         data: {
           projectId: project.id,
           serviceId: service.id,
@@ -49,14 +53,13 @@ export async function saveAdhocQuote(input: unknown) {
           xeroItemCode: service.xeroItemCode,
         },
       });
+      projectServiceByCatalogueId.set(line.serviceId, projectService.id);
     }
-
-    const existing = new Set(project.tasks.map((task) => task.title.trim().toLowerCase()));
     for (const task of value.tasks) {
-      if (existing.has(task.title.toLowerCase())) continue;
-      existing.add(task.title.toLowerCase());
-      await tx.task.create({
-        data: { projectId: project.id, title: task.title, estimatedHours: task.estimatedHours },
+      const projectServiceId = projectServiceByCatalogueId.get(task.serviceId);
+      if (!projectServiceId) throw new Error("Every planned task must belong to a quoted service.");
+      await tx.adhocQuoteTask.create({
+        data: { projectId: project.id, projectServiceId, title: task.title, estimatedHours: task.estimatedHours },
       });
     }
     const hoursQuoted = value.tasks.reduce((sum, task) => sum + task.estimatedHours, 0);
@@ -68,7 +71,7 @@ export async function saveAdhocQuote(input: unknown) {
         stage: project.stage === "ENQUIRY" ? "QUOTED" : undefined,
       },
     });
-    return { totalValue, hoursQuoted, tasksCreated: value.tasks.length };
+    return { totalValue, hoursQuoted, plannedTasks: value.tasks.length };
   });
 }
 
